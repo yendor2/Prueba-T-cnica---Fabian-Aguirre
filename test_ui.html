@@ -440,7 +440,7 @@
 
       // Manejar respuesta con estructura esperada
       if (typeof data.answer === 'string') {
-        addBotMessage(data.answer, data.sources || [], data.found !== false);
+        addBotMessage(data.answer, data.sources || [], data.found === true);
       } else if (data.detail) {
         // Error de FastAPI (ej: 400, 503)
         addErrorMessage(data.detail);

@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asistente de Soporte — MineCatalog</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 780px;
+      padding: 32px 24px 0;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f1f5f9;
+    }
+
+    header p {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    /* ── Chips ── */
+    .chips {
+      width: 100%;
+      max-width: 780px;
+      padding: 20px 24px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: #1e2433;
+      border: 1px solid #2d3748;
+      color: #94a3b8;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .chip:hover:not(:disabled) {
+      background: #2d3748;
+      border-color: #4a5568;
+      color: #e2e8f0;
+    }
+
+    .chip:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* ── Chat container with header row ── */
+    .chat-container {
+      flex: 1;
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 16px 24px 0;
+    }
+
+    .chat-header {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+      min-height: 28px;
+    }
+
+    #clear-btn {
+      background: none;
+      border: 1px solid #2d3748;
+      color: #475569;
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+      display: none;
+    }
+
+    #clear-btn:hover { border-color: #4a5568; color: #94a3b8; }
+    #clear-btn.visible { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* ── Chat window ── */
+    .chat-window {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-window:empty::before {
+      content: "Hacé una pregunta para comenzar.";
+      color: #334155;
+      font-size: 0.9rem;
+      text-align: center;
+      margin: auto;
+    }
+
+    /* ── Messages ── */
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 75%;
+    }
+
+    .msg-row.user  { align-self: flex-end; align-items: flex-end; }
+    .msg-row.bot   { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg-row.user .bubble {
+      background: #3b5bdb;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.bot .bubble {
+      background: #1e2433;
+      color: #e2e8f0;
+      border-bottom-left-radius: 4px;
+    }
+
+    /* found: false — amarillo/naranja */
+    .msg-row.bot .bubble.not-found {
+      background: #2a2010;
+      color: #fbbf24;
+      border-left: 3px solid #f59e0b;
+    }
+
+    /* error técnico — rojo */
+    .msg-row.bot .bubble.error {
+      background: #2d1f1f;
+      color: #fca5a5;
+      border-left: 3px solid #ef4444;
+    }
+
+    .sources {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: #475569;
+      padding: 0 4px;
+    }
+
+    .sources span {
+      background: #1a2235;
+      border: 1px solid #2d3748;
+      border-radius: 4px;
+      padding: 2px 7px;
+      margin-right: 4px;
+      display: inline-block;
+      margin-top: 3px;
+    }
+
+    /* ── Typing indicator ── */
+    .typing-row { align-self: flex-start; display: none; }
+    .typing-row.visible { display: flex; }
+
+    .typing-bubble {
+      background: #1e2433;
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      padding: 14px 18px;
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 7px; height: 7px;
+      background: #4a5568;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30%            { transform: translateY(-6px); background: #6366f1; }
+    }
+
+    /* ── Input area ── */
+    .input-area {
+      width: 100%;
+      max-width: 780px;
+      padding: 12px 24px 24px;
+      display: flex;
+      gap: 10px;
+    }
+
+    textarea {
+      flex: 1;
+      background: #1e2433;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 12px 16px;
+      resize: none;
+      outline: none;
+      line-height: 1.5;
+      min-height: 48px;
+      max-height: 140px;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus { border-color: #4f46e5; }
+    textarea::placeholder { color: #475569; }
+
+    /* Shake animation for empty submit */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-6px); }
+      40%       { transform: translateX(6px); }
+      60%       { transform: translateX(-4px); }
+      80%       { transform: translateX(4px); }
+    }
+
+    textarea.shake {
+      animation: shake 0.35s ease;
+      border-color: #ef4444 !important;
+    }
+
+    button#send-btn {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 22px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+      align-self: flex-end;
+      height: 48px;
+    }
+
+    button#send-btn:hover:not(:disabled) { background: #4338ca; }
+    button#send-btn:disabled { background: #2d3748; color: #475569; cursor: not-allowed; }
+
+    /* ── Scrollbar ── */
+    .chat-window::-webkit-scrollbar { width: 5px; }
+    .chat-window::-webkit-scrollbar-track { background: transparent; }
+    .chat-window::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 99px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Asistente de Soporte — MineCatalog</h1>
+  <p>Hacé preguntas sobre errores y problemas del sistema. Las respuestas se basan únicamente en la documentación interna.</p>
+</header>
+
+<div class="chips" id="chips">
+  <button class="chip">¿Qué hago si hay un código de material duplicado?</button>
+  <button class="chip">¿Cómo soluciono el error de credenciales incorrectas?</button>
+  <button class="chip">¿Por qué el catálogo carga lentamente?</button>
+  <button class="chip">¿Qué significa el error de conexión con la base de datos?</button>
+  <button class="chip">No se guardan los cambios de un material, ¿qué hago?</button>
+</div>
+
+<div class="chat-container">
+  <div class="chat-header">
+    <button id="clear-btn">🗑️ Limpiar chat</button>
+  </div>
+  <div class="chat-window" id="chat"></div>
+</div>
+
+<div class="input-area">
+  <textarea id="input" placeholder="Escribí tu pregunta…" rows="1"></textarea>
+  <button id="send-btn">Enviar</button>
+</div>
+
+<script>
+  const chat     = document.getElementById('chat');
+  const input    = document.getElementById('input');
+  const sendBtn  = document.getElementById('send-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  const chipsEl  = document.getElementById('chips');
+  const ENDPOINT = 'http://localhost:5679/webhook/ask';
+
+  // ── Typing indicator ──
+  const typingRow = document.createElement('div');
+  typingRow.className = 'typing-row';
+  typingRow.innerHTML = '<div class="typing-bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+
+  function showTyping() {
+    chat.appendChild(typingRow);
+    typingRow.classList.add('visible');
+    scrollBottom();
+  }
+
+  function hideTyping() {
+    typingRow.classList.remove('visible');
+    if (typingRow.parentNode) typingRow.parentNode.removeChild(typingRow);
+  }
+
+  function scrollBottom() {
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function setChipsDisabled(disabled) {
+    chipsEl.querySelectorAll('.chip').forEach(c => c.disabled = disabled);
+  }
+
+  function updateClearBtn() {
+    clearBtn.classList.toggle('visible', chat.children.length > 0);
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function addUserMessage(text) {
+    const row = document.createElement('div');
+    row.className = 'msg-row user';
+    row.innerHTML = `<div class="bubble">${escHtml(text)}</div>`;
+    chat.appendChild(row);
+    updateClearBtn();
+    scrollBottom();
+  }
+
+  function addBotMessage(answer, sources, found) {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+
+    const bubbleClass = found ? 'bubble' : 'bubble not-found';
+    const prefix = found ? '' : '⚠️ ';
+    let html = `<div class="${bubbleClass}">${prefix}${escHtml(answer)}</div>`;
+
+    if (found && sources && sources.length > 0) {
+      const chips = sources.map(s => `<span>${escHtml(s)}</span>`).join('');
+      html += `<div class="sources">Fuentes: ${chips}</div>`;
+    }
+
+    row.innerHTML = html;
+    chat.appendChild(row);
+    updateClearBtn();
+    scrollBottom();
+  }
+
+  function addErrorMessage(msg) {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+    row.innerHTML = `<div class="bubble error">${escHtml(msg)}</div>`;
+    chat.appendChild(row);
+    updateClearBtn();
+    scrollBottom();
+  }
+
+  function shakeInput() {
+    input.classList.remove('shake');
+    void input.offsetWidth; // reflow para reiniciar animación
+    input.classList.add('shake');
+    setTimeout(() => input.classList.remove('shake'), 400);
+  }
+
+  async function sendQuestion(question) {
+    question = question.trim();
+    if (!question) {
+      shakeInput();
+      return;
+    }
+
+    input.value = '';
+    input.style.height = 'auto';
+    sendBtn.disabled = true;
+    setChipsDisabled(true);
+
+    addUserMessage(question);
+    showTyping();
+
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question })
+      });
+
+      // Leer el body como texto primero para no fallar en parseo
+      const rawText = await res.text();
+
+      // Verificar que haya contenido
+      if (!rawText || rawText.trim() === '') {
+        hideTyping();
+        addErrorMessage('No se pudo obtener una respuesta. Intentá de nuevo.');
+        return;
+      }
+
+      // Intentar parsear como JSON
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        hideTyping();
+        addErrorMessage('No se pudo obtener una respuesta. Intentá de nuevo.');
+        return;
+      }
+
+      hideTyping();
+
+      // Manejar respuesta con estructura esperada
+      if (typeof data.answer === 'string') {
+        addBotMessage(data.answer, data.sources || [], data.found !== false);
+      } else if (data.detail) {
+        // Error de FastAPI (ej: 400, 503)
+        addErrorMessage(data.detail);
+      } else {
+        addErrorMessage('No se pudo obtener una respuesta. Intentá de nuevo.');
+      }
+
+    } catch (err) {
+      hideTyping();
+      // Error de red (sin conexión, CORS, etc.)
+      addErrorMessage('No se pudo conectar con el asistente. Verificá que el servicio esté corriendo.');
+    } finally {
+      sendBtn.disabled = false;
+      setChipsDisabled(false);
+      input.focus();
+    }
+  }
+
+  // ── Botón Enviar ──
+  sendBtn.addEventListener('click', () => sendQuestion(input.value));
+
+  // ── Enter para enviar (Shift+Enter = salto de línea) ──
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendQuestion(input.value);
+    }
+  });
+
+  // ── Auto-resize textarea ──
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+  });
+
+  // ── Chips ──
+  chipsEl.addEventListener('click', e => {
+    if (e.target.classList.contains('chip') && !e.target.disabled) {
+      sendQuestion(e.target.textContent);
+    }
+  });
+
+  // ── Limpiar chat ──
+  clearBtn.addEventListener('click', () => {
+    chat.innerHTML = '';
+    updateClearBtn();
+    input.focus();
+  });
+</script>
+</body>
+</html>

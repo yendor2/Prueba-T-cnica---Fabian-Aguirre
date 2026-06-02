@@ -1,0 +1,20 @@
+# API y servidor
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+
+# OpenAI
+openai>=1.30.0
+
+# Embeddings fallback
+sentence-transformers>=2.7.0
+
+# Vector store
+faiss-cpu>=1.8.0
+
+# Lectura de documentos
+pdfplumber>=0.11.0
+PyPDF2>=3.0.0
+
+# Utilidades
+python-dotenv>=1.0.0
+numpy>=1.26.0

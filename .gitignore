@@ -1,0 +1,32 @@
+# Credenciales — nunca subir al repo
+.env
+
+# Índice vectorial generado por ingest.py — se regenera localmente
+vector_store/
+
+# Cache de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log

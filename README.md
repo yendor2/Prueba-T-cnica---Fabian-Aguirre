@@ -291,8 +291,9 @@ finally:
 En Windows con PowerShell, los caracteres especiales (ñ, tildes) pueden mostrarse rotos en la consola debido al encoding `cp1252`. Los datos enviados y recibidos por la API están en UTF-8 correcto. Para ver los logs limpios:
 
 ```powershell
+# desde la raíz del proyecto
 $env:PYTHONUTF8=1
-py -m uvicorn api:app --port 8000
+py -m uvicorn python.api:app --port 8000
 ```
 
 ---

@@ -127,18 +127,17 @@ INFO — === Ingesta completada ===
 
 ### 6. Levantar la API Python
 
-```bash
+```powershell
 # Windows PowerShell — desde la raíz del proyecto
-$env:PYTHONUTF8=1
-py -m uvicorn python.api:app --port 8000
+$env:PYTHONUTF8=1; $env:PYTHONPATH="C:\Users\ingfa\Desktop\Prueba Técnica\python"; py -m uvicorn python.api:app --port 8000
 ```
 
 ```bash
 # Linux / macOS — desde la raíz del proyecto
-uvicorn python.api:app --port 8000
+PYTHONPATH="$(pwd)/python" uvicorn python.api:app --port 8000
 ```
 
-> **Nota:** correr siempre desde la raíz del proyecto, no desde la carpeta `python/`.
+> **Nota:** el `PYTHONPATH` es necesario para que Python encuentre los módulos `error_handler`, `rag` y `prompts` cuando se corre desde la raíz. En Windows, reemplazá la ruta por la que corresponda a tu máquina.
 
 ### 7. Importar el workflow en n8n
 
@@ -292,8 +291,7 @@ En Windows con PowerShell, los caracteres especiales (ñ, tildes) pueden mostrar
 
 ```powershell
 # desde la raíz del proyecto
-$env:PYTHONUTF8=1
-py -m uvicorn python.api:app --port 8000
+$env:PYTHONUTF8=1; $env:PYTHONPATH="C:\Users\ingfa\Desktop\Prueba Técnica\python"; py -m uvicorn python.api:app --port 8000
 ```
 
 ---
@@ -325,8 +323,7 @@ NVIDIA_MODEL=meta/llama-3.1-8b-instruct
 
 ```powershell
 # Desde la raíz del proyecto
-$env:PYTHONUTF8=1
-py -m uvicorn python.api:app --port 8000
+$env:PYTHONUTF8=1; $env:PYTHONPATH="C:\Users\ingfa\Desktop\Prueba Técnica\python"; py -m uvicorn python.api:app --port 8000
 ```
 
 Al arrancar verás en los logs:

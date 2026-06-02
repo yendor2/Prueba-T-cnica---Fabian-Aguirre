@@ -167,23 +167,6 @@
       border-left: 3px solid #ef4444;
     }
 
-    .sources {
-      margin-top: 6px;
-      font-size: 0.72rem;
-      color: #475569;
-      padding: 0 4px;
-    }
-
-    .sources span {
-      background: #1a2235;
-      border: 1px solid #2d3748;
-      border-radius: 4px;
-      padding: 2px 7px;
-      margin-right: 4px;
-      display: inline-block;
-      margin-top: 3px;
-    }
-
     /* ── Typing indicator ── */
     .typing-row { align-self: flex-start; display: none; }
     .typing-row.visible { display: flex; }
@@ -366,11 +349,6 @@
     const bubbleClass = found ? 'bubble' : 'bubble not-found';
     const prefix = found ? '' : '⚠️ ';
     let html = `<div class="${bubbleClass}">${prefix}${escHtml(answer)}</div>`;
-
-    if (found && sources && sources.length > 0) {
-      const chips = sources.map(s => `<span>${escHtml(s)}</span>`).join('');
-      html += `<div class="sources">Fuentes: ${chips}</div>`;
-    }
 
     row.innerHTML = html;
     chat.appendChild(row);
